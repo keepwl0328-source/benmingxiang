@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1a1612">
+    <title>寻找你的本命香</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gold-light: #d4af37;
+            --gold-main: #c9a962;
+            --gold-soft: #e8d5a3;
+            --gold-pale: #f5ecd7;
+            --cream: #faf6ef;
+            --cream-dark: #ede4d3;
+            --brown-dark: #1a1612;
+            --brown-medium: #2d2520;
+            --brown-soft: #3d342c;
+            --text-dark: #2a241e;
+            --text-medium: #5c5347;
+            --text-light: #8a7e6d;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: var(--cream);
+            color: var(--text-dark);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .font-serif {
+            font-family: 'Noto Serif SC', serif;
+        }
+
+        /* Texture overlay */
+        .texture-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0.4;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeOut {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(-20px); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        @keyframes shimmer {
+            0% { background-position: -200% center; }
+            100% { background-position: 200% center; }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+
+        @keyframes gentleGlow {
+            0%, 100% { 
+                box-shadow: 0 0 20px rgba(201, 169, 98, 0.1),
+                            inset 0 0 20px rgba(201, 169, 98, 0.05);
+            }
+            50% { 
+                box-shadow: 0 0 40px rgba(201, 169, 98, 0.2),
+                            inset 0 0 30px rgba(201, 169, 98, 0.1);
+            }
+        }
+
+        @keyframes mistFloat {
+            0% {
+                transform: translate(0, 0) scale(1);
+                opacity: 0;
+            }
+            20% {
+                opacity: 0.6;
+            }
+            80% {
+                opacity: 0.3;
+            }
+            100% {
+                transform: translate(var(--tx), var(--ty)) scale(1.5);
+                opacity: 0;
+            }
+        }
+
+        @keyframes bottleShine {
+            0% { left: -100%; }
+            100% { left: 200%; }
+        }
+
+        .floating {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .gentle-glow {
+            animation: gentleGlow 4s ease-in-out infinite;
+        }
+
+        /* Gold gradient text */
+        .gold-text {
+            background: linear-gradient(135deg, var(--gold-main) 0%, var(--gold-light) 50%, var(--gold-soft) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Decorative gold lines */
+        .gold-line {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--gold-main), transparent);
+        }
+
+        .gold-line-vertical {
+            width: 1px;
+            background: linear-gradient(180deg, transparent, var(--gold-main), transparent);
+        }
+
+        /* Background gradient */
+        .bg-gradient {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(ellipse at 30% 20%, rgba(201, 169, 98, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 70% 80%, rgba(201, 169, 98, 0.06) 0%, transparent 50%),
+                linear-gradient(180deg, var(--cream) 0%, var(--cream-dark) 100%);
+            z-index: -1;
+        }
+
+        /* Floating gold particles */
+        .gold-particle {
+            position: fixed;
+            width: 3px;
+            height: 3px;
+            background: radial-gradient(circle, var(--gold-main) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* Mist effect container */
+        .mist-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 10;
+        }
+
+        .mist-particle {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(201, 169, 98, 0.4) 0%, rgba(232, 213, 163, 0.2) 40%, transparent 70%);
+            filter: blur(8px);
+            pointer-events: none;
+            animation: mistFloat 2s ease-out forwards;
+        }
+
+        /* Page sections */
+        .page {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.8s ease;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            z-index: 5;
+        }
+
+        @media (min-width: 640px) {
+            .page {
+                padding: 2rem;
+            }
+        }
+
+        .page.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        #resultPage {
+            justify-content: flex-start;
+            padding: 0;
+        }
+
+        /* Perfume bottle decoration */
+        .perfume-bottle {
+            position: relative;
+            width: 120px;
+            height: 180px;
+            margin-bottom: 2rem;
+        }
+
+        .bottle-body {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 120px;
+            background: linear-gradient(135deg, 
+                rgba(255, 255, 255, 0.9) 0%, 
+                rgba(245, 236, 215, 0.8) 30%,
+                rgba(232, 213, 163, 0.6) 70%,
+                rgba(201, 169, 98, 0.4) 100%);
+            border: 1px solid rgba(201, 169, 98, 0.3);
+            border-radius: 5px 5px 15px 15px;
+            box-shadow: 
+                inset 0 0 30px rgba(255, 255, 255, 0.5),
+                0 10px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .bottle-body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 50%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            animation: bottleShine 4s ease-in-out infinite;
+        }
+
+        .bottle-neck {
+            position: absolute;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 25px;
+            background: linear-gradient(135deg, 
+                rgba(255, 255, 255, 0.8) 0%, 
+                rgba(201, 169, 98, 0.3) 100%);
+            border: 1px solid rgba(201, 169, 98, 0.3);
+            border-bottom: none;
+            border-radius: 3px 3px 0 0;
+        }
+
+        .bottle-cap {
+            position: absolute;
+            bottom: 145px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 35px;
+            background: linear-gradient(135deg, 
+                var(--gold-soft) 0%, 
+                var(--gold-main) 50%,
+                var(--gold-light) 100%);
+            border-radius: 5px 5px 2px 2px;
+            box-shadow: 
+                inset 0 2px 5px rgba(255, 255, 255, 0.5),
+                0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Landing page */
+        .landing-title {
+            font-size: clamp(1.8rem, 7vw, 3.5rem);
+            letter-spacing: 0.2em;
+            color: var(--text-dark);
+            text-shadow: 0 2px 10px rgba(201, 169, 98, 0.3);
+        }
+
+        .landing-subtitle {
+            font-size: clamp(0.875rem, 2vw, 1.125rem);
+            letter-spacing: 0.15em;
+            color: var(--text-light);
+        }
+
+        /* Start button */
+        .start-btn {
+            position: relative;
+            padding: 1rem 2.5rem;
+            background: linear-gradient(135deg, var(--gold-main) 0%, var(--gold-light) 100%);
+            border: none;
+            color: white;
+            font-family: 'Noto Serif SC', serif;
+            font-size: 0.95rem;
+            letter-spacing: 0.15em;
+            cursor: pointer;
+            overflow: hidden;
+            transition: all 0.5s ease;
+            box-shadow: 
+                0 4px 15px rgba(201, 169, 98, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+
+        .start-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.6s ease;
+        }
+
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 
+                0 8px 25px rgba(201, 169, 98, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+
+        .start-btn:hover::before {
+            left: 100%;
+        }
+
+        @media (hover: none) {
+            .start-btn:active {
+                transform: scale(0.98);
+            }
+        }
+
+        /* Progress indicator */
+        .progress-container {
+            position: fixed;
+            top: 1.5rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 0.5rem;
+            z-index: 100;
+            padding: 0.6rem 1rem;
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(201, 169, 98, 0.2);
+            border-radius: 30px;
+        }
+
+        .progress-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(201, 169, 98, 0.2);
+            transition: all 0.5s ease;
+            cursor: pointer;
+        }
+
+        .progress-dot.active {
+            background: var(--gold-main);
+            box-shadow: 0 0 10px rgba(201, 169, 98, 0.5);
+        }
+
+        .progress-dot.completed {
+            background: var(--gold-soft);
+        }
+
+        .progress-dot.answered {
+            background: var(--gold-main);
+            opacity: 0.7;
+        }
+
+        /* Question counter */
+        .question-counter {
+            position: fixed;
+            top: 1.5rem;
+            right: 1.5rem;
+            font-family: 'Noto Serif SC', serif;
+            font-size: 0.875rem;
+            letter-spacing: 0.15em;
+            color: var(--gold-main);
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(10px);
+            padding: 0.5rem 1rem;
+            border: 1px solid rgba(201, 169, 98, 0.2);
+            border-radius: 20px;
+        }
+
+        /* Quiz section */
+        .question-card {
+            position: relative;
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(201, 169, 98, 0.2);
+            padding: 2rem 1.5rem;
+            max-width: 700px;
+            width: 100%;
+            box-shadow: 
+                0 10px 40px rgba(0, 0, 0, 0.05),
+                inset 0 1px 0 rgba(255, 255, 255, 0.8);
+        }
+
+        @media (min-width: 640px) {
+            .question-card {
+                padding: 3rem 2.5rem;
+            }
+        }
+
+        .question-text {
+            font-size: clamp(1.1rem, 3.5vw, 1.5rem);
+            line-height: 1.9;
+            text-align: center;
+            margin-bottom: 2rem;
+            letter-spacing: 0.03em;
+            color: var(--text-dark);
+        }
+
+        @media (min-width: 640px) {
+            .question-text {
+                margin-bottom: 2.5rem;
+            }
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        @media (min-width: 640px) {
+            .options-container {
+                gap: 1rem;
+            }
+        }
+
+        .option-btn {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem 1.25rem;
+            background: rgba(255, 255, 255, 0.5);
+            border: 1px solid rgba(201, 169, 98, 0.15);
+            color: var(--text-medium);
+            font-family: 'Noto Sans SC', sans-serif;
+            font-size: 0.9rem;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            letter-spacing: 0.02em;
+            -webkit-tap-highlight-color: transparent;
+            overflow: hidden;
+        }
+
+        @media (min-width: 640px) {
+            .option-btn {
+                padding: 1.25rem 1.75rem;
+                font-size: 0.95rem;
+            }
+        }
+
+        .option-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            min-width: 28px;
+            border-radius: 50%;
+            background: rgba(201, 169, 98, 0.1);
+            border: 1px solid rgba(201, 169, 98, 0.3);
+            font-family: 'Noto Serif SC', serif;
+            font-size: 0.85rem;
+            color: var(--gold-main);
+            transition: all 0.4s ease;
+        }
+
+        .option-text {
+            flex: 1;
+        }
+
+        .option-btn::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 3px;
+            background: linear-gradient(180deg, var(--gold-main), var(--gold-soft));
+            transform: scaleY(0);
+            transition: transform 0.4s ease;
+        }
+
+        .option-btn:hover {
+            background: rgba(255, 255, 255, 0.8);
+            border-color: rgba(201, 169, 98, 0.4);
+            color: var(--text-dark);
+            transform: translateX(5px);
+            box-shadow: 0 5px 20px rgba(201, 169, 98, 0.15);
+        }
+
+        .option-btn:hover::before {
+            transform: scaleY(1);
+        }
+
+        .option-btn:hover .option-label {
+            background: rgba(201, 169, 98, 0.2);
+            border-color: var(--gold-main);
+        }
+
+        /* Selected option style */
+        .option-btn.selected {
+            background: linear-gradient(135deg, rgba(201, 169, 98, 0.15) 0%, rgba(232, 213, 163, 0.2) 100%);
+            border-color: var(--gold-main);
+            color: var(--text-dark);
+            box-shadow: 0 5px 25px rgba(201, 169, 98, 0.25);
+        }
+
+        .option-btn.selected::before {
+            transform: scaleY(1);
+        }
+
+        .option-btn.selected .option-label {
+            background: linear-gradient(135deg, var(--gold-main) 0%, var(--gold-light) 100%);
+            border-color: var(--gold-main);
+            color: white;
+        }
+
+        @media (hover: none) {
+            .option-btn:active {
+                background: rgba(255, 255, 255, 0.9);
+                border-color: rgba(201, 169, 98, 0.5);
+                transform: translateX(3px);
+            }
+        }
+
+        /* Navigation buttons */
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid rgba(201, 169, 98, 0.15);
+        }
+
+        .nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.25rem;
+            background: transparent;
+            border: 1px solid rgba(201, 169, 98, 0.3);
+            color: var(--text-medium);
+            font-family: 'Noto Sans SC', sans-serif;
+            font-size: 0.85rem;
+            letter-spacing: 0.08em;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .nav-btn:hover:not(:disabled) {
+            background: rgba(201, 169, 98, 0.1);
+            border-color: var(--gold-main);
+            color: var(--text-dark);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .nav-btn.primary {
+            background: linear-gradient(135deg, var(--gold-main) 0%, var(--gold-light) 100%);
+            border: none;
+            color: white;
+        }
+
+        .nav-btn.primary:hover:not(:disabled) {
+            box-shadow: 0 5px 20px rgba(201, 169, 98, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .nav-arrow {
+            font-size: 1.1rem;
+        }
+
+        /* Analysis section */
+        .analysis-text {
+            font-size: clamp(1rem, 3vw, 1.4rem);
+            letter-spacing: 0.12em;
+            color: var(--text-medium);
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .analysis-text.visible {
+            opacity: 1;
+        }
+
+        .analysis-dots {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 2rem;
+        }
+
+        .analysis-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--gold-main);
+            border-radius: 50%;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        .analysis-dot:nth-child(2) { animation-delay: 0.2s; }
+        .analysis-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        /* Result page */
+        .result-page-scroll {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .result-container {
+            text-align: center;
+            max-width: 700px;
+            padding: 3rem 1.5rem;
+            margin: 0 auto;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .result-archetype {
+            font-size: clamp(2rem, 10vw, 4rem);
+            letter-spacing: 0.25em;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold-main) 50%, var(--gold-soft) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: none;
+            filter: drop-shadow(0 2px 10px rgba(201, 169, 98, 0.3));
+        }
+
+        .result-keywords {
+            font-size: 0.9rem;
+            letter-spacing: 0.2em;
+            color: var(--gold-main);
+            margin-bottom: 2rem;
+        }
+
+        .result-divider {
+            width: 80px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--gold-main), transparent);
+            margin: 0 auto 2rem;
+        }
+
+        .result-description {
+            font-size: 1rem;
+            line-height: 2;
+            color: var(--text-medium);
+            margin-bottom: 2rem;
+            padding: 0 1rem;
+        }
+
+        .result-notes {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            background: linear-gradient(135deg, rgba(201, 169, 98, 0.1) 0%, rgba(232, 213, 163, 0.15) 100%);
+            border: 1px solid rgba(201, 169, 98, 0.3);
+            font-size: 0.85rem;
+            letter-spacing: 0.08em;
+            color: var(--text-medium);
+            margin-bottom: 2rem;
+        }
+
+        .result-quote {
+            font-style: italic;
+            font-size: 1rem;
+            color: var(--text-light);
+            line-height: 1.8;
+            margin-bottom: 2.5rem;
+        }
+
+        .result-quote::before,
+        .result-quote::after {
+            content: '"';
+            color: var(--gold-main);
+            opacity: 0.6;
+        }
+
+        .result-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .result-btn {
+            padding: 0.875rem 2rem;
+            background: transparent;
+            border: 1px solid rgba(201, 169, 98, 0.4);
+            color: var(--text-medium);
+            font-family: 'Noto Sans SC', sans-serif;
+            font-size: 0.9rem;
+            letter-spacing: 0.1em;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .result-btn:hover {
+            background: rgba(201, 169, 98, 0.1);
+            border-color: var(--gold-main);
+            color: var(--text-dark);
+        }
+
+        .result-btn.primary {
+            background: linear-gradient(135deg, var(--gold-main) 0%, var(--gold-light) 100%);
+            border: none;
+            color: white;
+        }
+
+        .result-btn.primary:hover {
+            box-shadow: 0 5px 20px rgba(201, 169, 98, 0.4);
+            transform: translateY(-2px);
+        }
+
+        /* Image card for saving */
+        .result-card {
+            position: fixed;
+            left: -9999px;
+            top: 0;
+            width: 400px;
+            padding: 3rem 2rem;
+            background: linear-gradient(180deg, #faf6ef 0%, #ede4d3 50%, #faf6ef 100%);
+            text-align: center;
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+
+        .result-card .card-title {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 0.875rem;
+            letter-spacing: 0.25em;
+            color: var(--gold-main);
+            margin-bottom: 2rem;
+        }
+
+        .result-card .card-archetype {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 2.5rem;
+            letter-spacing: 0.2em;
+            color: var(--gold-light);
+            margin-bottom: 0.5rem;
+        }
+
+        .result-card .card-keywords {
+            font-size: 0.875rem;
+            letter-spacing: 0.15em;
+            color: var(--gold-main);
+            margin-bottom: 2rem;
+        }
+
+        .result-card .card-divider {
+            width: 60px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--gold-main), transparent);
+            margin: 0 auto 2rem;
+        }
+
+        .result-card .card-description {
+            font-size: 0.9rem;
+            line-height: 2;
+            color: var(--text-medium);
+            margin-bottom: 1.5rem;
+            padding: 0 1rem;
+        }
+
+        .result-card .card-notes {
+            display: inline-block;
+            padding: 0.6rem 1rem;
+            background: rgba(201, 169, 98, 0.1);
+            border: 1px solid rgba(201, 169, 98, 0.3);
+            font-size: 0.75rem;
+            letter-spacing: 0.08em;
+            color: var(--text-medium);
+            margin-bottom: 1.5rem;
+        }
+
+        .result-card .card-quote {
+            font-family: 'Noto Serif SC', serif;
+            font-style: italic;
+            font-size: 0.875rem;
+            color: var(--text-light);
+            line-height: 1.8;
+            margin-bottom: 2rem;
+        }
+
+        .result-card .card-footer {
+            font-size: 0.75rem;
+            letter-spacing: 0.15em;
+            color: var(--gold-main);
+            padding-top: 1.5rem;
+            border-top: 1px solid rgba(201, 169, 98, 0.2);
+        }
+
+        /* Image preview overlay */
+        .image-preview-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(26, 22, 18, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            padding: 1.5rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .image-preview-overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .image-preview-hint {
+            color: var(--gold-soft);
+            font-size: 1rem;
+            letter-spacing: 0.15em;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .image-preview-img {
+            max-width: 90%;
+            max-height: 65vh;
+            border: 1px solid rgba(201, 169, 98, 0.3);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .image-preview-close {
+            margin-top: 2rem;
+            padding: 0.875rem 2.5rem;
+            background: transparent;
+            border: 1px solid rgba(201, 169, 98, 0.4);
+            color: var(--gold-soft);
+            font-family: 'Noto Sans SC', sans-serif;
+            font-size: 0.9rem;
+            letter-spacing: 0.15em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .image-preview-close:hover {
+            background: rgba(201, 169, 98, 0.2);
+            border-color: var(--gold-main);
+        }
+
+        /* Loading overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(250, 246, 239, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .loading-overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .loading-overlay .loading-text {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 1rem;
+            letter-spacing: 0.15em;
+            color: var(--text-medium);
+            margin-bottom: 1rem;
+        }
+
+        .loading-spinner {
+            width: 28px;
+            height: 28px;
+            border: 2px solid rgba(201, 169, 98, 0.2);
+            border-top-color: var(--gold-main);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Decorative corner elements */
+        .corner-ornament {
+            position: fixed;
+            width: 80px;
+            height: 80px;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        .corner-ornament svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .corner-ornament.top-left {
+            top: 1rem;
+            left: 1rem;
+        }
+
+        .corner-ornament.top-right {
+            top: 1rem;
+            right: 1rem;
+            transform: scaleX(-1);
+        }
+
+        .corner-ornament.bottom-left {
+            bottom: 1rem;
+            left: 1rem;
+            transform: scaleY(-1);
+        }
+
+        .corner-ornament.bottom-right {
+            bottom: 1rem;
+            right: 1rem;
+            transform: scale(-1);
+        }
+
+        @media (max-width: 640px) {
+            .corner-ornament {
+                width: 50px;
+                height: 50px;
+            }
+        }
+
+        /* Perfume mist effect on interaction */
+        .mist-effect {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+    <!-- Background gradient -->
+    <div class="bg-gradient"></div>
+    
+    <!-- Texture overlay -->
+    <div class="texture-overlay"></div>
+
+    <!-- Corner ornaments -->
+    <div class="corner-ornament top-left">
+        <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0 0 L40 0 Q20 20 0 40 Z" fill="none" stroke="rgba(201, 169, 98, 0.3)" stroke-width="1"/>
+            <path d="M5 5 L30 5 Q15 15 5 30" fill="none" stroke="rgba(201, 169, 98, 0.2)" stroke-width="1"/>
+            <circle cx="8" cy="8" r="2" fill="rgba(201, 169, 98, 0.4)"/>
+        </svg>
+    </div>
+    <div class="corner-ornament top-right">
+        <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0 0 L40 0 Q20 20 0 40 Z" fill="none" stroke="rgba(201, 169, 98, 0.3)" stroke-width="1"/>
+            <path d="M5 5 L30 5 Q15 15 5 30" fill="none" stroke="rgba(201, 169, 98, 0.2)" stroke-width="1"/>
+            <circle cx="8" cy="8" r="2" fill="rgba(201, 169, 98, 0.4)"/>
+        </svg>
+    </div>
+    <div class="corner-ornament bottom-left">
+        <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0 0 L40 0 Q20 20 0 40 Z" fill="none" stroke="rgba(201, 169, 98, 0.3)" stroke-width="1"/>
+            <path d="M5 5 L30 5 Q15 15 5 30" fill="none" stroke="rgba(201, 169, 98, 0.2)" stroke-width="1"/>
+            <circle cx="8" cy="8" r="2" fill="rgba(201, 169, 98, 0.4)"/>
+        </svg>
+    </div>
+    <div class="corner-ornament bottom-right">
+        <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0 0 L40 0 Q20 20 0 40 Z" fill="none" stroke="rgba(201, 169, 98, 0.3)" stroke-width="1"/>
+            <path d="M5 5 L30 5 Q15 15 5 30" fill="none" stroke="rgba(201, 169, 98, 0.2)" stroke-width="1"/>
+            <circle cx="8" cy="8" r="2" fill="rgba(201, 169, 98, 0.4)"/>
+        </svg>
+    </div>
+
+    <!-- Gold particles container -->
+    <div id="particles"></div>
+
+    <!-- Progress indicator -->
+    <div class="progress-container" id="progressContainer" style="display: none;"></div>
+
+    <!-- Question counter -->
+    <div class="question-counter" id="questionCounter" style="display: none;"></div>
+
+    <!-- Landing Page -->
+    <div class="page active" id="landingPage">
+        <div class="perfume-bottle floating">
+            <div class="bottle-cap"></div>
+            <div class="bottle-neck"></div>
+            <div class="bottle-body"></div>
+        </div>
+        <h1 class="font-serif landing-title mb-4">寻找你的本命香</h1>
+        <div class="gold-line w-16 mb-6"></div>
+        <p class="landing-subtitle mb-12">香气，是无声的自我介绍</p>
+        <button class="start-btn" onclick="startQuiz()">
+            潜入潜意识
+        </button>
+    </div>
+
+    <!-- Quiz Page -->
+    <div class="page" id="quizPage">
+        <div class="question-card" id="questionCard">
+            <div class="mist-effect" id="mistEffect"></div>
+            <h2 class="font-serif question-text" id="questionText"></h2>
+            <div class="gold-line w-12 mx-auto mb-6"></div>
+            <div class="options-container" id="optionsContainer"></div>
+            <div class="nav-buttons" id="navButtons">
+                <button class="nav-btn" id="prevBtn" onclick="goToPrevQuestion()" disabled>
+                    <span class="nav-arrow">←</span>
+                    <span>上一题</span>
+                </button>
+                <button class="nav-btn primary" id="nextBtn" onclick="goToNextQuestion()" disabled>
+                    <span>下一题</span>
+                    <span class="nav-arrow">→</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analysis Page -->
+    <div class="page" id="analysisPage">
+        <div class="perfume-bottle floating" style="transform: scale(0.8);">
+            <div class="bottle-cap"></div>
+            <div class="bottle-neck"></div>
+            <div class="bottle-body"></div>
+        </div>
+        <p class="font-serif analysis-text" id="analysisText">正在提取感官碎片...</p>
+        <div class="analysis-dots">
+            <div class="analysis-dot"></div>
+            <div class="analysis-dot"></div>
+            <div class="analysis-dot"></div>
+        </div>
+    </div>
+
+    <!-- Result Page -->
+    <div class="page" id="resultPage">
+        <div class="result-page-scroll">
+            <div class="result-container">
+                <h1 class="font-serif result-archetype" id="resultArchetype"></h1>
+                <p class="result-keywords" id="resultKeywords"></p>
+                <div class="result-divider"></div>
+                <p class="result-description" id="resultDescription"></p>
+                <div class="result-notes" id="resultNotes"></div>
+                <p class="font-serif result-quote" id="resultQuote"></p>
+                <div class="result-buttons">
+                    <button class="result-btn primary" onclick="saveAsImage()">保存图片</button>
+                    <button class="result-btn" onclick="restartQuiz()">重新开始</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden card for image generation -->
+    <div class="result-card" id="resultCard">
+        <div class="card-title">✦ 寻找你的本命香 ✦</div>
+        <div class="card-archetype" id="cardArchetype"></div>
+        <div class="card-keywords" id="cardKeywords"></div>
+        <div class="card-divider"></div>
+        <div class="card-description" id="cardDescription"></div>
+        <div class="card-notes" id="cardNotes"></div>
+        <div class="card-quote" id="cardQuote"></div>
+        <div class="card-footer">香气，是无声的自我介绍</div>
+    </div>
+
+    <!-- Image preview overlay -->
+    <div class="image-preview-overlay" id="imagePreviewOverlay">
+        <div class="image-preview-hint">长按图片保存到相册</div>
+        <img class="image-preview-img" id="imagePreviewImg" src="" alt="测试结果">
+        <button class="image-preview-close" onclick="closeImagePreview()">关闭</button>
+    </div>
+
+    <!-- Loading overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-text">正在生成图片...</div>
+        <div class="loading-spinner"></div>
+    </div>
+
+    <script>
+        // Quiz Data
+        const questions = [
+            {
+                id: 1,
+                text: "闭上眼睛。你身处梦境之中。光线是什么样的？",
+                options: [
+                    { text: "灼目的、炙热的金色阳光", scores: { energy: 2, temp: 2, texture: 0 } },
+                    { text: "黑暗博物馆里冷冽、完美的聚光灯", scores: { energy: 1, temp: -2, texture: 1 } },
+                    { text: "雨天清晨的灰蓝色薄雾", scores: { energy: -1, temp: -2, texture: 0 } },
+                    { text: "壁炉散发的朦胧暖光", scores: { energy: -1, temp: 2, texture: -1 } }
+                ]
+            },
+            {
+                id: 2,
+                text: "你穿着一件让你感到安全的衣物。它是什么触感？",
+                options: [
+                    { text: "厚重的天鹅绒，带着粘腻的温热", scores: { energy: 2, temp: 1, texture: -1 } },
+                    { text: "冰凉光滑的缎面或笔挺的西装", scores: { energy: 1, temp: -1, texture: 2 } },
+                    { text: "粗糙的亚麻或泛黄的老旧纸张", scores: { energy: -2, temp: 0, texture: -2 } },
+                    { text: "被阳光晒过的柔软棉被", scores: { energy: -1, temp: 2, texture: -2 } }
+                ]
+            },
+            {
+                id: 3,
+                text: "你感到口渴。桌上有四杯饮品。你会拿起哪一杯？",
+                options: [
+                    { text: "浓郁的莓果酒或甜蜜的阿芙佳朵", scores: { energy: 2, temp: 2, texture: 0 } },
+                    { text: "加冰威士忌或苦涩的黑咖啡", scores: { energy: 1, temp: -1, texture: 1 } },
+                    { text: "无味的冰水或冷泡茶", scores: { energy: -2, temp: -2, texture: 0 } },
+                    { text: "温热的燕麦奶或热可可", scores: { energy: -1, temp: 2, texture: -1 } }
+                ]
+            },
+            {
+                id: 4,
+                text: "远处传来一个让你想哭的声音。那是什么？",
+                options: [
+                    { text: "喧闹的集市，绽放的烟火", scores: { energy: 2, temp: 1, texture: 0 } },
+                    { text: "高跟鞋踏过大理石地面，剑出鞘的声音", scores: { energy: 1, temp: -2, texture: 2 } },
+                    { text: "山谷中的风声，鲸鱼的歌唱", scores: { energy: -2, temp: -1, texture: 0 } },
+                    { text: "轻哼的摇篮曲，猫咪的呼噜声", scores: { energy: -1, temp: 2, texture: -1 } }
+                ]
+            },
+            {
+                id: 5,
+                text: "哪种房间布局让你感到最舒适？",
+                options: [
+                    { text: "空旷的白色大厅，只有你一人", scores: { energy: -1, temp: -2, texture: 1 } },
+                    { text: "拥挤而温暖的小酒馆", scores: { energy: 2, temp: 2, texture: 0 } },
+                    { text: "堆满书籍的杂乱阁楼", scores: { energy: -2, temp: 1, texture: -2 } },
+                    { text: "半开放的露台，随时可以离开", scores: { energy: 0, temp: 0, texture: 0 } }
+                ]
+            },
+            {
+                id: 6,
+                text: "如果有一株植物从你身体里生长出来，那会是什么？",
+                options: [
+                    { text: "干燥带刺的仙人掌或坚硬的松树", scores: { energy: 0, temp: -1, texture: 2 } },
+                    { text: "疯长的藤蔓或腐烂的玫瑰", scores: { energy: 2, temp: 1, texture: 0 } },
+                    { text: "湿润柔软的苔藓或水生植物", scores: { energy: -1, temp: -1, texture: -1 } },
+                    { text: "白色蓬松的棉花或向日葵", scores: { energy: 0, temp: 2, texture: -1 } }
+                ]
+            },
+            {
+                id: 7,
+                text: "你按下一个按钮进行时空旅行。你想去哪里？",
+                options: [
+                    { text: "过去某个永远静止的午后", scores: { energy: -1, temp: 0, texture: -2 } },
+                    { text: "快进到未来，看看结局", scores: { energy: 2, temp: -1, texture: 2 } },
+                    { text: "留在这里，让此刻永远延续", scores: { energy: 1, temp: 1, texture: 0 } },
+                    { text: "一个时间不存在的虚空空间", scores: { energy: -2, temp: -2, texture: 0 } }
+                ]
+            },
+            {
+                id: 8,
+                text: "你手中握着一只精致的玻璃杯。你突然想要...",
+                options: [
+                    { text: "用力砸碎它", scores: { energy: 2, temp: 0, texture: 1 } },
+                    { text: "慢慢捏紧直到它裂开", scores: { energy: 1, temp: -2, texture: 2 } },
+                    { text: "小心地把它擦干净", scores: { energy: -1, temp: 1, texture: -1 } },
+                    { text: "凝视着它，感觉它已经碎了", scores: { energy: -2, temp: -1, texture: 0 } }
+                ]
+            },
+            {
+                id: 9,
+                text: "如果你的灵魂有一种材质，那会是...",
+                options: [
+                    { text: "粗糙的岩石或生锈的铁", scores: { energy: 1, temp: -1, texture: 2 } },
+                    { text: "流动的蜂蜜或融化的黄金", scores: { energy: 1, temp: 2, texture: 0 } },
+                    { text: "透明的玻璃或易碎的冰", scores: { energy: -1, temp: -2, texture: 1 } },
+                    { text: "温暖的木头或老旧的皮革", scores: { energy: -1, temp: 0, texture: -2 } }
+                ]
+            },
+            {
+                id: 10,
+                text: "测试结束了。你希望这一切是...",
+                options: [
+                    { text: "一个永远不会醒来的梦", scores: { energy: -1, temp: 1, texture: 0 } },
+                    { text: "一个需要解开的谜题", scores: { energy: 1, temp: -1, texture: 1 } },
+                    { text: "只是一段无意义的插曲", scores: { energy: -2, temp: -2, texture: 0 } },
+                    { text: "很久以前的一段记忆", scores: { energy: -1, temp: 0, texture: -2 } }
+                ]
+            }
+        ];
+
+        const results = {
+            nester: {
+                title: "筑巢者",
+                keywords: "白麝香 · 安全感",
+                description: "你是世界的情感海绵。你需要一种像隐形拥抱一样的香气——柔软、温暖、让人卸下防备。你的存在本身就是一个避风港。",
+                notes: "推荐香调：白麝香 / 棉花 / 香草 / 牛奶",
+                quote: "你不必永远做那个懂事的大人。"
+            },
+            watchman: {
+                title: "守夜人",
+                keywords: "冷香 · 隐藏的火焰",
+                description: "你用冷静作为滤镜。你看起来像水，内心却燃烧如烈酒。你的矛盾就是你的魅力——你是冰与火的交汇处。",
+                notes: "推荐香调：冷杉 / 焚香 / 琥珀 / 烟草",
+                quote: "愿有人读懂你冰面之下的海啸。"
+            },
+            sovereign: {
+                title: "主宰者",
+                keywords: "皮革 · 秩序",
+                description: "香气是你的武器。你用它划定边界：陌生人勿进。你对自己有严苛的标准，也对世界保持警觉。你的气场就是你的城墙。",
+                notes: "推荐香调：皮革 / 乌木 / 黑胡椒 / 鸢尾",
+                quote: "承认自己也需要依靠，并不是软弱。"
+            },
+            dionysian: {
+                title: "酒神",
+                keywords: "花香 · 盛宴",
+                description: "你像害怕死亡一样害怕无聊。你燃烧自己只为感受活着。你的生命是一场永不落幕的宴会，而你是最耀眼的主角。",
+                notes: "推荐香调：晚香玉 / 浓郁玫瑰 / 甜酒 / 肉桂",
+                quote: "沉默不会让你消失。"
+            },
+            drifter: {
+                title: "漂泊者",
+                keywords: "水生调 · 虚空",
+                description: "你的身体在这里，灵魂却在平流层漂浮。你追求的不是香气本身，而是一种绝对的干净——洗去世俗的纷扰。",
+                notes: "推荐香调：海盐 / 冷水 / 矿物质 / 雪松",
+                quote: "疏离是你最珍贵的防御。"
+            },
+            collector: {
+                title: "收藏家",
+                keywords: "老木 · 尘埃",
+                description: "你的心是一座私人博物馆。你爱那些带有时间纹理的事物——老照片、泛黄的信笺、祖母的香水瓶。过去对你来说，比未来更有吸引力。",
+                notes: "推荐香调：檀香 / 旧书 / 雪松 / 焚香",
+                quote: "前方的风景，其实也没那么糟。"
+            }
+        };
+
+        const analysisTexts = [
+            "正在提取感官碎片...",
+            "正在分析情绪温度...",
+            "正在寻找你的原型..."
+        ];
+
+        const romanNumerals = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+        const optionLabels = ['A', 'B', 'C', 'D'];
+
+        // State
+        let currentQuestion = 0;
+        let answers = []; // Store selected option index for each question
+        let isTransitioning = false;
+
+        // Create floating gold particles
+        function createParticles() {
+            const container = document.getElementById('particles');
+            for (let i = 0; i < 20; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'gold-particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.opacity = Math.random() * 0.4 + 0.1;
+                particle.style.width = (Math.random() * 3 + 2) + 'px';
+                particle.style.height = particle.style.width;
+                
+                animateParticle(particle);
+                container.appendChild(particle);
+            }
+        }
+
+        function animateParticle(particle) {
+            const duration = 20000 + Math.random() * 15000;
+            const startY = parseFloat(particle.style.top);
+            const startX = parseFloat(particle.style.left);
+            
+            function move() {
+                const newY = startY + (Math.random() - 0.5) * 15;
+                const newX = startX + (Math.random() - 0.5) * 10;
+                
+                particle.style.transition = `all ${duration}ms ease-in-out`;
+                particle.style.top = Math.max(0, Math.min(100, newY)) + '%';
+                particle.style.left = Math.max(0, Math.min(100, newX)) + '%';
+                
+                setTimeout(move, duration);
+            }
+            
+            setTimeout(move, Math.random() * 5000);
+        }
+
+        // Create mist effect on element
+        function createMistEffect(element, x, y) {
+            const container = element.querySelector('.mist-effect') || element;
+            const rect = element.getBoundingClientRect();
+            
+            for (let i = 0; i < 8; i++) {
+                const mist = document.createElement('div');
+                mist.className = 'mist-particle';
+                
+                const size = 30 + Math.random() * 50;
+                const relX = x - rect.left;
+                const relY = y - rect.top;
+                
+                const angle = Math.random() * Math.PI * 2;
+                const distance = 50 + Math.random() * 80;
+                const tx = Math.cos(angle) * distance;
+                const ty = Math.sin(angle) * distance;
+                
+                mist.style.cssText = `
+                    left: ${relX}px;
+                    top: ${relY}px;
+                    width: ${size}px;
+                    height: ${size}px;
+                    --tx: ${tx}px;
+                    --ty: ${ty}px;
+                `;
+                
+                container.appendChild(mist);
+                setTimeout(() => mist.remove(), 2000);
+            }
+        }
+
+        // Add mist effect to option buttons
+        function addMistToOption(button) {
+            button.addEventListener('mouseenter', (e) => {
+                createMistEffect(button.parentElement.parentElement, e.clientX, e.clientY);
+            });
+            
+            button.addEventListener('touchstart', (e) => {
+                const touch = e.touches[0];
+                createMistEffect(button.parentElement.parentElement, touch.clientX, touch.clientY);
+            }, { passive: true });
+        }
+
+        // Page transitions
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            setTimeout(() => {
+                document.getElementById(pageId).classList.add('active');
+            }, 100);
+        }
+
+        // Create progress dots
+        function createProgressDots() {
+            const container = document.getElementById('progressContainer');
+            container.innerHTML = '';
+            for (let i = 0; i < questions.length; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'progress-dot';
+                dot.dataset.index = i;
+                dot.onclick = () => goToQuestion(i);
+                container.appendChild(dot);
+            }
+        }
+
+        // Update progress dots
+        function updateProgressDots() {
+            const dots = document.querySelectorAll('.progress-dot');
+            dots.forEach((dot, i) => {
+                dot.classList.remove('active', 'completed', 'answered');
+                if (i === currentQuestion) {
+                    dot.classList.add('active');
+                } else if (answers[i] !== undefined) {
+                    dot.classList.add('answered');
+                }
+            });
+        }
+
+        // Start quiz
+        function startQuiz() {
+            currentQuestion = 0;
+            answers = [];
+            
+            createProgressDots();
+            showPage('quizPage');
+            document.getElementById('progressContainer').style.display = 'flex';
+            document.getElementById('questionCounter').style.display = 'block';
+            
+            setTimeout(() => {
+                displayQuestion(0);
+            }, 500);
+        }
+
+        // Display question
+        function displayQuestion(index) {
+            const question = questions[index];
+            const questionText = document.getElementById('questionText');
+            const optionsContainer = document.getElementById('optionsContainer');
+            const questionCounter = document.getElementById('questionCounter');
+            
+            questionCounter.textContent = `${romanNumerals[index]} / X`;
+            updateProgressDots();
+            updateNavButtons();
+            
+            questionText.style.opacity = '0';
+            optionsContainer.style.opacity = '0';
+            
+            setTimeout(() => {
+                questionText.textContent = question.text;
+                optionsContainer.innerHTML = '';
+                
+                question.options.forEach((option, i) => {
+                    const button = document.createElement('button');
+                    button.className = 'option-btn';
+                    if (answers[index] === i) {
+                        button.classList.add('selected');
+                    }
+                    
+                    button.innerHTML = `
+                        <span class="option-label">${optionLabels[i]}</span>
+                        <span class="option-text">${option.text}</span>
+                    `;
+                    
+                    button.style.opacity = '0';
+                    button.style.transform = 'translateY(10px)';
+                    button.onclick = () => selectOption(i);
+                    
+                    addMistToOption(button);
+                    optionsContainer.appendChild(button);
+                    
+                    setTimeout(() => {
+                        button.style.transition = 'all 0.5s ease';
+                        button.style.opacity = '1';
+                        button.style.transform = 'translateY(0)';
+                    }, 100 + i * 80);
+                });
+                
+                questionText.style.transition = 'opacity 0.8s ease';
+                questionText.style.opacity = '1';
+                optionsContainer.style.transition = 'opacity 0.8s ease';
+                optionsContainer.style.opacity = '1';
+            }, 400);
+        }
+
+        // Select option
+        function selectOption(optionIndex) {
+            answers[currentQuestion] = optionIndex;
+            
+            // Update UI to show selected option
+            const buttons = document.querySelectorAll('.option-btn');
+            buttons.forEach((btn, i) => {
+                btn.classList.remove('selected');
+                if (i === optionIndex) {
+                    btn.classList.add('selected');
+                }
+            });
+            
+            updateProgressDots();
+            updateNavButtons();
+        }
+
+        // Update navigation buttons
+        function updateNavButtons() {
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            
+            prevBtn.disabled = currentQuestion === 0;
+            
+            if (currentQuestion === questions.length - 1) {
+                // Last question
+                if (allQuestionsAnswered()) {
+                    nextBtn.disabled = false;
+                    nextBtn.innerHTML = '<span>查看结果</span><span class="nav-arrow">→</span>';
+                } else {
+                    nextBtn.disabled = true;
+                    nextBtn.innerHTML = '<span>下一题</span><span class="nav-arrow">→</span>';
+                }
+            } else {
+                nextBtn.innerHTML = '<span>下一题</span><span class="nav-arrow">→</span>';
+                nextBtn.disabled = answers[currentQuestion] === undefined;
+            }
+        }
+
+        // Check if all questions are answered
+        function allQuestionsAnswered() {
+            for (let i = 0; i < questions.length; i++) {
+                if (answers[i] === undefined) return false;
+            }
+            return true;
+        }
+
+        // Go to previous question
+        function goToPrevQuestion() {
+            if (currentQuestion > 0 && !isTransitioning) {
+                isTransitioning = true;
+                currentQuestion--;
+                displayQuestion(currentQuestion);
+                setTimeout(() => isTransitioning = false, 500);
+            }
+        }
+
+        // Go to next question
+        function goToNextQuestion() {
+            if (isTransitioning) return;
+            
+            if (currentQuestion === questions.length - 1 && allQuestionsAnswered()) {
+                // Submit and show result
+                document.getElementById('progressContainer').style.display = 'none';
+                document.getElementById('questionCounter').style.display = 'none';
+                showAnalysis();
+            } else if (currentQuestion < questions.length - 1 && answers[currentQuestion] !== undefined) {
+                isTransitioning = true;
+                currentQuestion++;
+                displayQuestion(currentQuestion);
+                setTimeout(() => isTransitioning = false, 500);
+            }
+        }
+
+        // Go to specific question
+        function goToQuestion(index) {
+            if (!isTransitioning && index !== currentQuestion) {
+                isTransitioning = true;
+                currentQuestion = index;
+                displayQuestion(currentQuestion);
+                setTimeout(() => isTransitioning = false, 500);
+            }
+        }
+
+        // Analysis screen
+        function showAnalysis() {
+            showPage('analysisPage');
+            const analysisText = document.getElementById('analysisText');
+            
+            let textIndex = 0;
+            analysisText.classList.add('visible');
+            
+            const interval = setInterval(() => {
+                textIndex++;
+                if (textIndex < analysisTexts.length) {
+                    analysisText.classList.remove('visible');
+                    setTimeout(() => {
+                        analysisText.textContent = analysisTexts[textIndex];
+                        analysisText.classList.add('visible');
+                    }, 300);
+                } else {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        showResult();
+                    }, 1000);
+                }
+            }, 1200);
+        }
+
+        // Calculate scores from answers
+        function calculateScores() {
+            let energy = 0, temp = 0, texture = 0;
+            
+            answers.forEach((answerIndex, questionIndex) => {
+                if (answerIndex !== undefined) {
+                    const scores = questions[questionIndex].options[answerIndex].scores;
+                    energy += scores.energy;
+                    temp += scores.temp;
+                    texture += scores.texture;
+                }
+            });
+            
+            return { energy, temp, texture };
+        }
+
+        // Calculate result
+        function calculateArchetype() {
+            const { energy, temp, texture } = calculateScores();
+            
+            if (texture <= -5) return 'collector';
+            if (temp >= 4 && energy >= 2) return 'dionysian';
+            if (temp <= -4 && energy >= 2) return 'sovereign';
+            if (temp <= -4 && energy <= -2) return 'drifter';
+            if (temp >= 2 && energy <= 0) return 'nester';
+            return 'watchman';
+        }
+
+        // Show result
+        function showResult() {
+            const archetype = calculateArchetype();
+            const result = results[archetype];
+            
+            document.getElementById('resultArchetype').textContent = result.title;
+            document.getElementById('resultKeywords').textContent = result.keywords;
+            document.getElementById('resultDescription').textContent = result.description;
+            document.getElementById('resultNotes').textContent = result.notes;
+            document.getElementById('resultQuote').textContent = result.quote;
+            
+            document.getElementById('cardArchetype').textContent = result.title;
+            document.getElementById('cardKeywords').textContent = result.keywords;
+            document.getElementById('cardDescription').textContent = result.description;
+            document.getElementById('cardNotes').textContent = result.notes;
+            document.getElementById('cardQuote').textContent = `"${result.quote}"`;
+            
+            showPage('resultPage');
+            
+            const elements = document.querySelectorAll('#resultPage .result-container > *');
+            elements.forEach((el, i) => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(20px)';
+                setTimeout(() => {
+                    el.style.transition = 'all 0.8s ease';
+                    el.style.opacity = '1';
+                    el.style.transform = 'translateY(0)';
+                }, 200 + i * 150);
+            });
+        }
+
+        // Save result as image
+        async function saveAsImage() {
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            const resultCard = document.getElementById('resultCard');
+            
+            loadingOverlay.classList.add('visible');
+            
+            resultCard.style.left = '0';
+            resultCard.style.top = '0';
+            resultCard.style.position = 'absolute';
+            
+            try {
+                await document.fonts.ready;
+                await new Promise(resolve => setTimeout(resolve, 100));
+                
+                const canvas = await html2canvas(resultCard, {
+                    backgroundColor: '#faf6ef',
+                    scale: 2,
+                    useCORS: true,
+                    logging: false,
+                    width: 400,
+                    windowWidth: 400
+                });
+                
+                resultCard.style.left = '-9999px';
+                resultCard.style.position = 'fixed';
+                
+                loadingOverlay.classList.remove('visible');
+                
+                // Convert to image and show preview
+                const imageUrl = canvas.toDataURL('image/png', 1.0);
+                showImagePreview(imageUrl);
+                
+            } catch (error) {
+                console.error('Error generating image:', error);
+                resultCard.style.left = '-9999px';
+                resultCard.style.position = 'fixed';
+                loadingOverlay.classList.remove('visible');
+                showNotification('图片生成失败，请重试');
+            }
+        }
+
+        // Show image preview
+        function showImagePreview(imageUrl) {
+            const overlay = document.getElementById('imagePreviewOverlay');
+            const img = document.getElementById('imagePreviewImg');
+            
+            img.src = imageUrl;
+            overlay.classList.add('visible');
+        }
+
+        // Close image preview
+        function closeImagePreview() {
+            const overlay = document.getElementById('imagePreviewOverlay');
+            overlay.classList.remove('visible');
+        }
+
+        // Show notification
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                bottom: 2rem;
+                left: 50%;
+                transform: translateX(-50%);
+                background: rgba(255, 255, 255, 0.9);
+                border: 1px solid rgba(201, 169, 98, 0.3);
+                padding: 1rem 2rem;
+                font-size: 0.9rem;
+                letter-spacing: 0.08em;
+                color: var(--text-medium);
+                opacity: 0;
+                transition: opacity 0.3s ease;
+                z-index: 1000;
+                max-width: 90%;
+                text-align: center;
+                box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => notification.style.opacity = '1', 100);
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                setTimeout(() => notification.remove(), 300);
+            }, 2500);
+        }
+
+        // Restart quiz
+        function restartQuiz() {
+            showPage('landingPage');
+            currentQuestion = 0;
+            answers = [];
+            isTransitioning = false;
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            createParticles();
+            
+            // Add mist effect to question card on hover
+            const questionCard = document.getElementById('questionCard');
+            if (questionCard) {
+                questionCard.addEventListener('mouseenter', (e) => {
+                    createMistEffect(questionCard, e.clientX, e.clientY);
+                });
+            }
+            
+            // Close image preview when clicking overlay background
+            document.getElementById('imagePreviewOverlay').addEventListener('click', (e) => {
+                if (e.target === e.currentTarget) {
+                    closeImagePreview();
+                }
+            });
+            
+            // Animate landing page elements
+            const landingElements = document.querySelectorAll('#landingPage > *');
+            landingElements.forEach((el, i) => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(30px)';
+                setTimeout(() => {
+                    el.style.transition = 'all 1.2s ease';
+                    el.style.opacity = '1';
+                    el.style.transform = 'translateY(0)';
+                }, 300 + i * 200);
+            });
+        });
+    </script>
+</body>
+</html>
